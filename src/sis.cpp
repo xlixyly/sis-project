@@ -116,14 +116,16 @@ void StudentRepository::add_student(const Student& student) {
 
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
-    txn.exec_params(
+    txn.exec(
         "INSERT INTO students (id, name, surname, department, email) "
         "VALUES ($1, $2, $3, $4, $5)",
-        student.id,
-        clean_name,
-        clean_surname,
-        clean_dept,
-        clean_email
+        pqxx::params{
+            student.id,
+            clean_name,
+            clean_surname,
+            clean_dept,
+            clean_email
+        }
     );
     txn.commit();
     log_info("Added student ID=" + std::to_string(student.id));
@@ -179,9 +181,9 @@ void StudentRepository::update_student(
 
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
-    const pqxx::result existing = txn.exec_params(
+    const pqxx::result existing = txn.exec(
         "SELECT name, surname, department, email FROM students WHERE id = $1",
-        id
+        pqxx::params{id}
     );
     if (existing.empty()) {
         throw std::runtime_error("Student not found with ID=" + std::to_string(id));
@@ -192,14 +194,16 @@ void StudentRepository::update_student(
     const std::string new_dept = department ? trim(*department) : existing[0]["department"].as<std::string>();
     const std::string new_email = email ? trim(*email) : existing[0]["email"].as<std::string>();
 
-    txn.exec_params(
+    txn.exec(
         "UPDATE students SET name = $1, surname = $2, department = $3, email = $4, updated_at = NOW() "
         "WHERE id = $5",
-        new_name,
-        new_surname,
-        new_dept,
-        new_email,
-        id
+        pqxx::params{
+            new_name,
+            new_surname,
+            new_dept,
+            new_email,
+            id
+        }
     );
     txn.commit();
     log_info("Updated student ID=" + std::to_string(id));
@@ -211,9 +215,9 @@ void StudentRepository::delete_student(std::int64_t id) {
     }
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
-    const pqxx::result res = txn.exec_params(
+    const pqxx::result res = txn.exec(
         "DELETE FROM students WHERE id = $1",
-        id
+        pqxx::params{id}
     );
     if (res.affected_rows() == 0) {
         throw std::runtime_error("Student not found with ID=" + std::to_string(id));
