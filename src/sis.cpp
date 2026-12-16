@@ -117,17 +117,12 @@ void StudentRepository::add_student(const Student& student) {
 
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
-    txn.exec(
-        std::string_view("INSERT INTO students (id, name, surname, department, email) "
-        "VALUES ($1, $2, $3, $4, $5)"),
-        pqxx::params{
-            student.id,
+    txn.exec_params(std::string_view("INSERT INTO students (id, name, surname, department, email) "
+        "VALUES ($1, $2, $3, $4, $5)"), student.id,
             clean_name,
             clean_surname,
             clean_dept,
-            clean_email
-        }
-    );
+            clean_email);
     txn.commit();
     log_info("Added student ID=" + std::to_string(student.id));
 }
@@ -182,10 +177,7 @@ void StudentRepository::update_student(
 
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
-    const pqxx::result existing = txn.exec(
-        std::string_view("SELECT name, surname, department, email FROM students WHERE id = $1"),
-        pqxx::params{id}
-    );
+    const pqxx::result existing = txn.exec_params(std::string_view("SELECT name, surname, department, email FROM students WHERE id = $1"), id);
     if (existing.empty()) {
         throw std::runtime_error("Student not found with ID=" + std::to_string(id));
     }
@@ -195,17 +187,12 @@ void StudentRepository::update_student(
     const std::string new_dept = department ? trim(*department) : existing[0]["department"].as<std::string>();
     const std::string new_email = email ? trim(*email) : existing[0]["email"].as<std::string>();
 
-    txn.exec(
-        std::string_view("UPDATE students SET name = $1, surname = $2, department = $3, email = $4, updated_at = NOW() "
-        "WHERE id = $5"),
-        pqxx::params{
-            new_name,
+    txn.exec_params(std::string_view("UPDATE students SET name = $1, surname = $2, department = $3, email = $4, updated_at = NOW() "
+        "WHERE id = $5"), new_name,
             new_surname,
             new_dept,
             new_email,
-            id
-        }
-    );
+            id);
     txn.commit();
     log_info("Updated student ID=" + std::to_string(id));
 }
@@ -216,10 +203,7 @@ void StudentRepository::delete_student(std::int64_t id) {
     }
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
-    const pqxx::result res = txn.exec(
-        std::string_view("DELETE FROM students WHERE id = $1"),
-        pqxx::params{id}
-    );
+    const pqxx::result res = txn.exec_params(std::string_view("DELETE FROM students WHERE id = $1"), id);
     if (res.affected_rows() == 0) {
         throw std::runtime_error("Student not found with ID=" + std::to_string(id));
     }
