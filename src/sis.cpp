@@ -1,3 +1,4 @@
+#include <string_view>
 #include "sis.hpp"
 
 #include <algorithm>
@@ -117,8 +118,8 @@ void StudentRepository::add_student(const Student& student) {
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
     txn.exec(
-        "INSERT INTO students (id, name, surname, department, email) "
-        "VALUES ($1, $2, $3, $4, $5)",
+        std::string_view("INSERT INTO students (id, name, surname, department, email) "
+        "VALUES ($1, $2, $3, $4, $5)"),
         pqxx::params{
             student.id,
             clean_name,
@@ -135,7 +136,7 @@ std::vector<Student> StudentRepository::list_students() {
     pqxx::connection conn(conn_str_);
     pqxx::read_transaction txn(conn);
     const pqxx::result rows = txn.exec(
-        "SELECT id, name, surname, department, email FROM students ORDER BY id ASC"
+        std::string_view("SELECT id, name, surname, department, email FROM students ORDER BY id ASC")
     );
     std::vector<Student> out;
     out.reserve(rows.size());
@@ -182,7 +183,7 @@ void StudentRepository::update_student(
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
     const pqxx::result existing = txn.exec(
-        "SELECT name, surname, department, email FROM students WHERE id = $1",
+        std::string_view("SELECT name, surname, department, email FROM students WHERE id = $1"),
         pqxx::params{id}
     );
     if (existing.empty()) {
@@ -195,8 +196,8 @@ void StudentRepository::update_student(
     const std::string new_email = email ? trim(*email) : existing[0]["email"].as<std::string>();
 
     txn.exec(
-        "UPDATE students SET name = $1, surname = $2, department = $3, email = $4, updated_at = NOW() "
-        "WHERE id = $5",
+        std::string_view("UPDATE students SET name = $1, surname = $2, department = $3, email = $4, updated_at = NOW() "
+        "WHERE id = $5"),
         pqxx::params{
             new_name,
             new_surname,
@@ -216,7 +217,7 @@ void StudentRepository::delete_student(std::int64_t id) {
     pqxx::connection conn(conn_str_);
     pqxx::work txn(conn);
     const pqxx::result res = txn.exec(
-        "DELETE FROM students WHERE id = $1",
+        std::string_view("DELETE FROM students WHERE id = $1"),
         pqxx::params{id}
     );
     if (res.affected_rows() == 0) {
